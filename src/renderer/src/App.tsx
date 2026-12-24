@@ -8,7 +8,7 @@ import { WishlistPanel } from './components/wishlist/WishlistPanel'
 import { CompletenessPanel } from './components/library/CompletenessPanel'
 import { MoodSyncPanel } from './components/mood/MoodSyncPanel'
 import { TaskQueuePanel } from './components/ui/TaskQueuePanel'
-import { CalendarPanel } from './components/calendar/CalendarPanel'
+import { CalendarView } from './components/calendar/CalendarView'
 import { SourceProvider, useSources } from './contexts/SourceContext'
 import { WishlistProvider } from './contexts/WishlistContext'
 import { NavigationProvider, useNavigation, type NavigationTarget } from './contexts/NavigationContext'
@@ -30,7 +30,7 @@ import { MobileSearchOverlay } from './components/mobile/MobileSearchOverlay'
 import logoImage from './assets/logo.png'
 import { WebLoginScreen } from './components/auth/WebLoginScreen'
 
-type AppView = 'dashboard' | 'library'
+type AppView = 'dashboard' | 'library' | 'calendar'
 
 function AppContent({ isMobile = false, isTablet = false }: { isMobile?: boolean; isTablet?: boolean }) {
   const { isLoading, sources, activeSourceId, hasMovies, hasTV, hasMusic } = useSources()
@@ -53,7 +53,6 @@ function AppContent({ isMobile = false, isTablet = false }: { isMobile?: boolean
   const [showWishlistPanel, setShowWishlistPanel] = useState(false)
 const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
   const [showTaskQueuePanel, setShowTaskQueuePanel] = useState(false)
-  const [showCalendarPanel, setShowCalendarPanel] = useState(false)
   const [showMobileSearch, setShowMobileSearch] = useState(false)
   const [wsConnected, setWsConnected] = useState(true)
   // Desktop backdrop state (passed up from MediaBrowser)
@@ -279,6 +278,17 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
     setShowMobileSearch(false)
   }
 
+  const handleNavigateToCalendar = () => {
+    if (!isRestoringRef.current) {
+      pushNavState({ view: 'calendar' })
+      pushHash(stateToHash({ view: 'calendar' }))
+    }
+    setCurrentView('calendar')
+    setShowWishlistPanel(false)
+    setShowMobileSearch(false)
+    setBackdropUrl(null)
+  }
+
   const handleNavigateToDashboard = () => {
     if (!isRestoringRef.current) {
       pushNavState({ view: 'dashboard' })
@@ -424,7 +434,7 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
     setShowSettingsModal(true)
   }
 
-  const closeAllPanels = () => { setShowCompletenessPanel(false); setShowWishlistPanel(false); setShowMoodSyncPanel(false); setShowTaskQueuePanel(false); setShowCalendarPanel(false) }
+  const closeAllPanels = () => { setShowCompletenessPanel(false); setShowWishlistPanel(false); setShowMoodSyncPanel(false); setShowTaskQueuePanel(false) }
 
   const handleToggleCompleteness = () => {
     setShowCompletenessPanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowCompletenessPanel(v); return v })
@@ -442,12 +452,7 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
     setShowTaskQueuePanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowTaskQueuePanel(v); return v })
   }
 
-  const handleToggleCalendar = () => {
-    setShowCalendarPanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowCalendarPanel(v); return v })
-  }
-
   const handleOpenFromCalendar = (target: NavigationTarget) => {
-    setShowCalendarPanel(false)
     handleNavigateToLibrary(target.type === 'movie' ? 'movies' : 'tv')
     navigateTo(target)
   }
@@ -501,12 +506,11 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
           onToggleWishlist={handleToggleWishlist}
           onToggleMoodSync={handleToggleMoodSync}
           onToggleTaskQueue={handleToggleTaskQueue}
-          onToggleCalendar={handleToggleCalendar}
+          onNavigateCalendar={handleNavigateToCalendar}
           showCompletenessPanel={showCompletenessPanel}
           showWishlistPanel={showWishlistPanel}
           showMoodSyncPanel={showMoodSyncPanel}
           showTaskQueuePanel={showTaskQueuePanel}
-          showCalendarPanel={showCalendarPanel}
           isAutoRefreshing={isAutoRefreshing}
           hasMovies={hasMovies}
           hasTV={hasTV}
@@ -530,17 +534,6 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
               isMobile={isMobile}
             />
           </SectionErrorBoundary>
-        ) : isMobile && showCalendarPanel ? (
-          <main
-            className="fixed inset-0 bg-background"
-            style={{
-              paddingTop: 'max(env(safe-area-inset-top, 0px), 8px)',
-            }}
-          >
-            <div className="absolute inset-0 flex flex-col overflow-hidden">
-              <CalendarPanel isOpen={true} inline={true} onClose={() => setShowCalendarPanel(false)} onOpenInLibrary={handleOpenFromCalendar} />
-            </div>
-          </main>
         ) : isMobile && showWishlistPanel ? (
           <main
             className="fixed inset-0 bg-background"
@@ -556,6 +549,17 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
                 inline={true}
               />
             </div>
+          </main>
+        ) : currentView === 'calendar' ? (
+          <main
+            className={`fixed ${isMobile ? 'inset-0 bg-background' : ''}`}
+            style={isMobile
+              ? { paddingTop: 'max(env(safe-area-inset-top, 0px), 8px)' }
+              : { top: '76px', left: '16px', right: '16px', bottom: '0px' }}
+          >
+            <SectionErrorBoundary section="Calendar">
+              <CalendarView onOpenInLibrary={handleOpenFromCalendar} isMobile={isMobile} />
+            </SectionErrorBoundary>
           </main>
         ) : (
           <main
@@ -605,8 +609,8 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
           }}
           initialTab={settingsInitialTab as 'library' | 'quality' | 'services' | 'appearance' | 'data' | 'update' | 'troubleshoot' | undefined}
         />
-        {/* Panels - rendered at App level for Dashboard view */}
-        {currentView === 'dashboard' && (
+        {/* Panels - rendered at App level for the Dashboard and Calendar views (the library has its own) */}
+        {currentView !== 'library' && (
           <>
             <SectionErrorBoundary section="Completeness Panel" compact>
               <CompletenessPanel
@@ -645,12 +649,6 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
           isOpen={showMoodSyncPanel}
           onClose={() => setShowMoodSyncPanel(false)}
         />
-        {/* Calendar Panel */}
-        {!isMobile && (
-          <SectionErrorBoundary section="Calendar" compact>
-            <CalendarPanel isOpen={showCalendarPanel} onClose={() => setShowCalendarPanel(false)} onOpenInLibrary={handleOpenFromCalendar} />
-          </SectionErrorBoundary>
-        )}
         {/* Task Queue Panel */}
         <TaskQueuePanel
           isOpen={showTaskQueuePanel}
@@ -694,17 +692,17 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
         {isMobile && (
           <MobileTabBar
             activeTab={
-              showCalendarPanel ? 'calendar' :
               showWishlistPanel ? 'wishlist' :
+              currentView === 'calendar' ? 'calendar' :
               currentView === 'dashboard' ? 'movies' :
               libraryTab === 'movies' ? 'movies' :
               libraryTab === 'tv' ? 'tv' :
               libraryTab === 'music' ? 'music' : 'movies'
             }
             onTabChange={(tab: MobileTab) => {
-              setShowCalendarPanel(tab === 'calendar')
               if (tab === 'calendar') {
                 setShowWishlistPanel(false)
+                handleNavigateToCalendar()
               } else if (tab === 'wishlist') {
                 setShowWishlistPanel(true)
                 pushHash(stateToHash({ view: 'library', wishlist: true }))

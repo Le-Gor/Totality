@@ -502,7 +502,7 @@ export class TMDBService {
   /**
    * Build full image URL from path
    */
-  buildImageUrl(path: string | null, size: 'w92' | 'w300' | 'w500' | 'original' = 'w500'): string | null {
+  buildImageUrl(path: string | null, size: 'w300' | 'w500' | 'original' = 'w500'): string | null {
     if (!path) return null
     return `${TMDBService.IMAGE_BASE_URL}${size}${path}`
   }

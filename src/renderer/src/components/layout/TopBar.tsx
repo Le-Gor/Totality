@@ -25,7 +25,7 @@ interface SearchResults {
 }
 
 interface TopBarProps {
-  currentView: 'dashboard' | 'library'
+  currentView: 'dashboard' | 'library' | 'calendar'
   libraryTab: MediaViewType
   onNavigateHome: () => void
   onNavigateToLibrary: (tab: MediaViewType) => void
@@ -34,12 +34,11 @@ interface TopBarProps {
   onToggleWishlist: () => void
   onToggleMoodSync: () => void
   onToggleTaskQueue: () => void
-  onToggleCalendar: () => void
+  onNavigateCalendar: () => void
   showCompletenessPanel: boolean
   showWishlistPanel: boolean
   showMoodSyncPanel: boolean
   showTaskQueuePanel: boolean
-  showCalendarPanel: boolean
   isAutoRefreshing?: boolean
   hasMovies?: boolean
   hasTV?: boolean
@@ -81,12 +80,11 @@ export function TopBar({
   onToggleWishlist,
   onToggleMoodSync,
   onToggleTaskQueue,
-  onToggleCalendar,
+  onNavigateCalendar,
   showCompletenessPanel,
   showWishlistPanel,
   showMoodSyncPanel,
   showTaskQueuePanel,
-  showCalendarPanel,
   isAutoRefreshing = false,
   hasMovies = false,
   hasTV = false,
@@ -183,13 +181,12 @@ export function TopBar({
         if (showWishlistPanel) { onToggleWishlist(); return }
         if (showMoodSyncPanel) { onToggleMoodSync(); return }
         if (showTaskQueuePanel) { onToggleTaskQueue(); return }
-        if (showCalendarPanel) { onToggleCalendar(); return }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onOpenSettings, onToggleCompleteness, onToggleWishlist, onToggleMoodSync, onToggleTaskQueue, onToggleCalendar, showCompletenessPanel, showWishlistPanel, showMoodSyncPanel, showTaskQueuePanel, showCalendarPanel])
+  }, [onOpenSettings, onToggleCompleteness, onToggleWishlist, onToggleMoodSync, onToggleTaskQueue, showCompletenessPanel, showWishlistPanel, showMoodSyncPanel, showTaskQueuePanel])
 
   // Debounced search
   const performSearch = useCallback(async (query: string) => {
@@ -320,6 +317,8 @@ export function TopBar({
   }, [])
 
   const isDashboard = currentView === 'dashboard'
+  const isLibrary = currentView === 'library'
+  const isCalendar = currentView === 'calendar'
 
   // Get actual theme from document (to escape TopBar's forced dark mode)
 
@@ -660,12 +659,12 @@ export function TopBar({
                 <button
                   onClick={() => onNavigateToLibrary('movies')}
                   className={`px-4 py-2 rounded-lg text-label font-medium transition-colors focus:outline-hidden flex items-center gap-2 ${
-                    !isDashboard && libraryTab === 'movies'
+                    isLibrary && libraryTab === 'movies'
                       ? 'bg-white text-black'
                       : 'text-white hover:bg-white/10'
                   }`}
                   role="tab"
-                  aria-selected={!isDashboard && libraryTab === 'movies'}
+                  aria-selected={isLibrary && libraryTab === 'movies'}
                 >
                   <Film className="w-4 h-4" />
                   {!isMobile && <span>Movies</span>}
@@ -677,12 +676,12 @@ export function TopBar({
                 <button
                   onClick={() => onNavigateToLibrary('tv')}
                   className={`px-4 py-2 rounded-lg text-label font-medium transition-colors focus:outline-hidden flex items-center gap-2 ${
-                    !isDashboard && libraryTab === 'tv'
+                    isLibrary && libraryTab === 'tv'
                       ? 'bg-white text-black'
                       : 'text-white hover:bg-white/10'
                   }`}
                   role="tab"
-                  aria-selected={!isDashboard && libraryTab === 'tv'}
+                  aria-selected={isLibrary && libraryTab === 'tv'}
                 >
                   <Tv className="w-4 h-4" />
                   {!isMobile && <span>TV Shows</span>}
@@ -694,17 +693,34 @@ export function TopBar({
                 <button
                   onClick={() => onNavigateToLibrary('music')}
                   className={`px-4 py-2 rounded-lg text-label font-medium transition-colors focus:outline-hidden flex items-center gap-2 ${
-                    !isDashboard && libraryTab === 'music'
+                    isLibrary && libraryTab === 'music'
                       ? 'bg-white text-black'
                       : 'text-white hover:bg-white/10'
                   }`}
                   role="tab"
-                  aria-selected={!isDashboard && libraryTab === 'music'}
+                  aria-selected={isLibrary && libraryTab === 'music'}
                 >
                   <Music className="w-4 h-4" />
                   {!isMobile && <span>Music</span>}
                 </button>
               )}
+
+              {/* Calendar: upcoming releases */}
+              <div className="w-px bg-white/20 mx-1" />
+              <button
+                onClick={onNavigateCalendar}
+                className={`px-4 py-2 rounded-lg text-label font-medium transition-colors focus:outline-hidden flex items-center gap-2 ${
+                  isCalendar
+                    ? 'bg-white text-black'
+                    : 'text-white hover:bg-white/10'
+                }`}
+                role="tab"
+                aria-selected={isCalendar}
+                aria-label="Calendar"
+              >
+                <CalendarDays className="w-4 h-4" />
+                {!isMobile && <span>Calendar</span>}
+              </button>
 
               {/* Auto-refresh indicator */}
               {isAutoRefreshing && (
@@ -754,22 +770,6 @@ export function TopBar({
               aria-pressed={showMoodSyncPanel}
             >
               <Tags className="w-5 h-5" />
-            </button>
-          </Tooltip>
-
-          {/* Calendar Panel Toggle */}
-          <Tooltip label="Calendar">
-            <button
-              onClick={onToggleCalendar}
-              className={`relative p-2 rounded-lg transition-colors ${
-                showCalendarPanel
-                  ? 'bg-white text-black'
-                  : 'text-white hover:bg-white/10'
-              }`}
-              aria-label="Toggle calendar panel"
-              aria-pressed={showCalendarPanel}
-            >
-              <CalendarDays className="w-5 h-5" />
             </button>
           </Tooltip>
 

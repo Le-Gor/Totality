@@ -10,7 +10,7 @@
 import { isWebMode } from './webTransport'
 
 export interface HashState {
-  view: 'dashboard' | 'library'
+  view: 'dashboard' | 'library' | 'calendar'
   tab?: 'movies' | 'tv' | 'music'
   // Drill-down targets (only one set at a time)
   showTitle?: string
@@ -27,6 +27,7 @@ export function stateToHash(state: HashState): string {
 
   if (state.wishlist) return '#/wishlist'
   if (state.view === 'dashboard') return '#/'
+  if (state.view === 'calendar') return '#/calendar'
 
   const tab = state.tab || 'movies'
 
@@ -64,6 +65,8 @@ export function parseHash(hash: string): HashState {
   if (first === 'wishlist') {
     return { view: 'library', wishlist: true }
   }
+
+  if (first === 'calendar') return { view: 'calendar' }
 
   if (first === 'movies') {
     const id = segments[1] ? parseInt(segments[1], 10) : undefined

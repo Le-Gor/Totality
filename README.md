@@ -149,7 +149,7 @@ Track media you want to acquire:
 
 ### Release Calendar
 
-A month of upcoming releases in your country (TMDB), from the calendar button in the top bar:
+A **Calendar** section next to Movies, TV Shows and Music: a month of upcoming releases in your country, as posters day by day:
 - **Streaming** — movies premiering on Netflix, Prime Video, Disney+, etc., with the platform
 - **Digital** — movies released to buy or rent digitally
 - **US dates** — movies with no digital date in your country yet are listed on their US date, marked "US" (TMDB's release data outside the US is thin)
@@ -160,7 +160,6 @@ A month of upcoming releases in your country (TMDB), from the calendar button in
 - **Physical** — DVD, Blu-ray and 4K Ultra HD releases with their formats, off by default (often on US dates: TMDB has few disc dates elsewhere)
 - Click a title to open it in your library, or for a summary from TMDB when you don't have it
 - Add upcoming movies to the wishlist to get release alerts; the country is set in Settings → Monitoring
-- In server mode it is also a page of its own at `/calendar` (see [docs/docker.md](docs/docker.md))
 
 ### AI Assistant
 

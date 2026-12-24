@@ -176,7 +176,7 @@ export class ReleaseCalendarService {
         sort_by: 'popularity.desc', include_adult: 'false', page,
       }))
       for (const mv of movies) {
-        found.set(mv.id, { id: mv.id, title: mv.title, year: yearOf(mv.release_date), posterUrl: tmdb.buildImageUrl(mv.poster_path, 'w92') })
+        found.set(mv.id, { id: mv.id, title: mv.title, year: yearOf(mv.release_date), posterUrl: tmdb.buildImageUrl(mv.poster_path, 'w300') })
       }
     }
     // Wishlist movies too, however obscure
@@ -211,7 +211,7 @@ export class ReleaseCalendarService {
           .filter((n): n is number => typeof n === 'number'))
         const episodes = (await Promise.all([...seasons].map(s => tmdb.getSeasonDetails(String(id), s)))).flatMap(s => s.episodes)
         return episodeEntries({
-          id, name: show.name, posterUrl: tmdb.buildImageUrl(show.poster_path, 'w92'),
+          id, name: show.name, posterUrl: tmdb.buildImageUrl(show.poster_path, 'w300'),
           platform: show.networks?.[0]?.name, inLibrary: true, libraryTitle,
         }, episodes, month)
       } catch {
@@ -234,7 +234,7 @@ export class ReleaseCalendarService {
       try { platform = (await tmdb.getTVShowDetails(String(s.id))).networks?.[0]?.name } catch { /* listed without it */ }
       return {
         date: s.first_air_date, kind: 'series', mediaType: 'tv', tmdbId: s.id, title: s.name, year: yearOf(s.first_air_date),
-        platform, posterUrl: tmdb.buildImageUrl(s.poster_path, 'w92'), inLibrary: false, seasonNumber: 1,
+        platform, posterUrl: tmdb.buildImageUrl(s.poster_path, 'w300'), inLibrary: false, seasonNumber: 1,
       }
     }))
   }
@@ -257,7 +257,7 @@ export class ReleaseCalendarService {
     return Promise.all(premiereEntries(items, month, skip).map(async e => {
       try {
         const show = await tmdb.getTVShowDetails(String(e.tmdbId))
-        return { ...e, posterUrl: tmdb.buildImageUrl(show.poster_path, 'w92'), platform: e.platform ?? show.networks?.[0]?.name }
+        return { ...e, posterUrl: tmdb.buildImageUrl(show.poster_path, 'w300'), platform: e.platform ?? show.networks?.[0]?.name }
       } catch {
         return e
       }
