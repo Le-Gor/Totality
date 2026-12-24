@@ -200,7 +200,8 @@ export function ServicesTab() {
       const tmdb = allSettings.tmdb_api_key || ''
       setTmdbApiKey(tmdb)
       setOriginalTmdb(tmdb)
-      if (tmdb) {
+      // Web clients get stored keys blanked out; getSetting still tells whether one is set
+      if (tmdb || (await window.electronAPI.getSetting('tmdb_api_key'))) {
         setTmdbStatus('valid')
       }
 
@@ -419,7 +420,7 @@ export function ServicesTab() {
                     setTmdbApiKey(e.target.value)
                     setTmdbStatus('idle')
                   }}
-                  placeholder="Enter your TMDB API key"
+                  placeholder={tmdbStatus === 'valid' && !tmdbApiKey ? 'Key saved (type a new one to replace it)' : 'Enter your TMDB API key'}
                   className="pr-10"
                 />
                 <button

@@ -253,6 +253,8 @@ function sendRpc(channel: string, args: unknown[]): Promise<unknown> {
       id,
       channel,
       args,
+      // JSON sends undefined args as null; the server restores these positions to undefined
+      undef: args.flatMap((a, i) => (a === undefined ? [i] : [])),
       token: sessionToken,
     }))
   })

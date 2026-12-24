@@ -52,7 +52,7 @@ totality.example.com {
 
 - **Settings managed by the environment**: PIN, port and HTTPS. The Web Access panel in Settings doesn't apply.
 - **Settable from the web UI in server mode only**: the TMDB API key, MusicBrainz token and Plex token.
-  They are never sent back to the browser, so the field shows empty even when a key is stored.
+  They are never sent back to the browser: a stored key shows as "Key saved" with an empty field.
 - **Not available**: local folder, Kodi-local and MediaMonkey sources (they need a native
   folder/file picker), database import/export, log export, auto-update (pull a new image instead).
 - **Credentials** are encrypted with AES-256-GCM instead of the OS keychain. With the

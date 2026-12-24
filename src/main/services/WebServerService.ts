@@ -37,6 +37,8 @@ interface RpcMessage {
   id: number
   channel: string
   args: unknown[]
+  /** Indexes of args that were undefined on the client (see restoreUndefinedArgs) */
+  undef?: number[]
   token?: string
 }
 
@@ -122,6 +124,21 @@ const SERVER_MODE_WEB_SETTABLE: Set<string> = new Set([
   SETTING_KEYS.musicbrainz_api_token,
   SETTING_KEYS.plex_token,
 ])
+
+/**
+ * JSON turns undefined RPC arguments into null, which the IPC validators reject
+ * (`.optional()` accepts undefined only). The web client sends the positions of
+ * undefined arguments in `undef`; put undefined back there, as Electron IPC would pass it.
+ */
+export function restoreUndefinedArgs(args: unknown, undef: unknown): unknown[] {
+  if (!Array.isArray(args)) return []
+  if (!Array.isArray(undef)) return args
+  const out = [...args]
+  for (const i of undef) {
+    if (Number.isInteger(i) && i >= 0 && i < out.length && out[i] === null) out[i] = undefined
+  }
+  return out
+}
 
 export interface WebServerOptions {
   /** Headless server build: no desktop window exists */
@@ -453,7 +470,7 @@ export class WebServerService {
     res.setHeader('X-XSS-Protection', '1; mode=block')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src 'self' ws: wss:; font-src 'self' data:")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src 'self' ws: wss: https://api.themoviedb.org; font-src 'self' data:")
     if (this.isHttpsEnabled()) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000')
     }
@@ -1004,7 +1021,8 @@ export class WebServerService {
   }
 
   private async handleRpc(ws: AuthenticatedWebSocket, msg: RpcMessage): Promise<void> {
-    const { id, channel, args } = msg
+    const { id, channel } = msg
+    const args = restoreUndefinedArgs(msg.args, msg.undef)
     const rpcStart = Date.now()
 
     // Per-session RPC rate limiting
