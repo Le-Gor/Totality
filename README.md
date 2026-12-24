@@ -226,6 +226,12 @@ npm run electron:dev
 npm run build
 ```
 
+### Server / Docker
+
+Totality can also run headless on a server, used only through its web UI:
+`docker build -t totality . && docker run -p 9470:9470 -e TOTALITY_PIN=1234 -v ./data:/data totality`.
+See [docs/docker.md](docs/docker.md) for the environment variables, reverse proxy setup and what differs from the desktop app.
+
 ### Adding a Media Source
 
 1. Click the **+** button in the sidebar under "Sources"

@@ -947,10 +947,7 @@ export class TaskQueueService {
    * Called after completeness tasks complete to refresh MediaBrowser
    */
   private sendLibraryUpdated(type: 'media' | 'music' = 'media'): void {
-    const win = BrowserWindow.getAllWindows()[0]
-    if (win) {
-      safeSend(win, 'library:updated', { type })
-    }
+    safeSend(BrowserWindow.getAllWindows()[0] || null, 'library:updated', { type })
   }
 
   private generateId(): string {
@@ -1274,9 +1271,8 @@ export class TaskQueueService {
   }
 
   private sendToRenderer(channel: string, data: unknown): void {
-    if (this.mainWindow) {
-      safeSend(this.mainWindow, channel, data)
-    }
+    // safeSend handles a missing window and still reaches web clients
+    safeSend(this.mainWindow, channel, data)
   }
 }
 

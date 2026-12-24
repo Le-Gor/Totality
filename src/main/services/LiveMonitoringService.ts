@@ -1390,9 +1390,8 @@ export class LiveMonitoringService {
   }
 
   private sendToRenderer(channel: string, data: unknown): void {
-    if (this.mainWindow) {
-      safeSend(this.mainWindow, channel, data)
-    }
+    // safeSend handles a missing window and still reaches web clients
+    safeSend(this.mainWindow, channel, data)
   }
 
   /**

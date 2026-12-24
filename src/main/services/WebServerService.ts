@@ -115,6 +115,19 @@ const PROTECTED_SETTINGS: Set<string> = new Set([
   SETTING_KEYS.web_access_ip_allowlist,
 ])
 
+// In server mode (Docker) the web UI is the only UI, so it must be able to set API keys.
+// Reading them stays masked (WEB_SENSITIVE_SETTINGS); web access settings come from env.
+const SERVER_MODE_WEB_SETTABLE: Set<string> = new Set([
+  SETTING_KEYS.tmdb_api_key,
+  SETTING_KEYS.musicbrainz_api_token,
+  SETTING_KEYS.plex_token,
+])
+
+export interface WebServerOptions {
+  /** Headless server build: no desktop window exists */
+  serverMode?: boolean
+}
+
 export class WebServerService {
   private httpServer: http.Server | https.Server | null = null
   private httpRedirectServer: http.Server | null = null
@@ -140,10 +153,12 @@ export class WebServerService {
     'series:progress', 'collections:progress',
   ])
   private readonly EVENT_THROTTLE_MS = 1000
+  private readonly serverMode: boolean
 
-  constructor(handlerMap: Map<string, (event: unknown, ...args: unknown[]) => unknown>, devServerUrl?: string) {
+  constructor(handlerMap: Map<string, (event: unknown, ...args: unknown[]) => unknown>, devServerUrl?: string, options: WebServerOptions = {}) {
     this.handlerMap = handlerMap
     this.devServerUrl = devServerUrl || null
+    this.serverMode = options.serverMode === true
     this.staticRoot = path.join(__dirname, '../../dist')
     this.artworkBasePath = path.join(app.getPath('userData'), 'artwork')
     this.tlsDir = path.join(app.getPath('userData'), 'tls')
@@ -223,8 +238,10 @@ export class WebServerService {
           const expectedPort = String(this.port)
           const oh = originUrl.hostname.replace(/^\[|]$/g, '') // strip IPv6 brackets
           const isLocalhost = oh === 'localhost' || oh === '127.0.0.1' || oh === '::1'
+          // Same origin as the page (e.g. behind a reverse proxy on 443, where the port differs from ours)
+          const isSameOrigin = originUrl.host === req.headers.host
           // Must match our port AND be either localhost or same-network (not a random website)
-          if (originUrl.port !== expectedPort || (!isLocalhost && originUrl.protocol !== 'https:' && originUrl.protocol !== 'http:')) {
+          if (!isSameOrigin && (originUrl.port !== expectedPort || (!isLocalhost && originUrl.protocol !== 'https:' && originUrl.protocol !== 'http:'))) {
             console.warn(`[WebServer] Rejected WebSocket from unexpected origin: ${origin}`)
             ws.close(4003, 'Origin not allowed')
             return
@@ -1013,7 +1030,13 @@ export class WebServerService {
     // Block modification of protected settings
     if (channel === 'db:setSetting' && args.length >= 1) {
       const settingKey = args[0] as string
-      if (PROTECTED_SETTINGS.has(settingKey)) {
+      const webSettable = this.serverMode && SERVER_MODE_WEB_SETTABLE.has(settingKey)
+      // Web clients only ever see these masked ('' or '__set__'), so writing that back means "unchanged"
+      if (webSettable && (!args[1] || args[1] === '__set__')) {
+        ws.send(JSON.stringify({ type: 'response', id, result: true }))
+        return
+      }
+      if (PROTECTED_SETTINGS.has(settingKey) && !webSettable) {
         ws.send(JSON.stringify({ type: 'response', id, error: 'Cannot modify this setting from web' }))
         return
       }
@@ -1261,8 +1284,8 @@ export class WebServerService {
 // Singleton
 let instance: WebServerService | null = null
 
-export function initWebServerService(handlerMap: Map<string, (event: unknown, ...args: unknown[]) => unknown>, devServerUrl?: string): WebServerService {
-  instance = new WebServerService(handlerMap, devServerUrl)
+export function initWebServerService(handlerMap: Map<string, (event: unknown, ...args: unknown[]) => unknown>, devServerUrl?: string, options?: WebServerOptions): WebServerService {
+  instance = new WebServerService(handlerMap, devServerUrl, options)
   return instance
 }
 
