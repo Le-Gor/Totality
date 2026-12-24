@@ -2066,7 +2066,9 @@ export class PlexProvider implements MediaProvider {
       result.durationMs = Date.now() - startTime
 
       // Reconcile music: remove tracks not in scanned set
-      const existingTracks = db.getMusicTracks({ sourceId: this.sourceId }) as MusicTrack[]
+      // Only this library's tracks: the scan covers one library, so comparing against the whole
+      // source would delete (or, via the guard below, never clean up) other music libraries' tracks
+      const existingTracks = db.getMusicTracks({ sourceId: this.sourceId, libraryId }) as MusicTrack[]
       const existingTrackCount = existingTracks.length
 
       // Safety guard: refuse bulk deletion when scan appears incomplete (API failures, timeouts)
