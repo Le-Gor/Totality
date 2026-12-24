@@ -127,7 +127,7 @@ export interface DatabaseServiceInterface {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getTVShows(filters?: any): any[]
   /** TMDB ids of the movies and shows in the library */
-  getLibraryTmdbIds(): { movies: string[]; shows: string[] }
+  getLibraryTmdbIds(): { movies: Array<{ tmdbId: string; id: number }>; shows: Array<{ tmdbId: string; title: string }> }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   countTVShows(filters?: any): number
   countTVEpisodes(filters?: TVShowFilters): number

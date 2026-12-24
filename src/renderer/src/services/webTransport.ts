@@ -330,6 +330,13 @@ function createApiProxy(): unknown {
         return () => {}
       }
 
+      // External links open in a new browser tab (the server must not open them: app:openExternal is denied)
+      if (prop === 'openExternal') {
+        return async (url: string) => {
+          if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer')
+        }
+      }
+
       // Event listener methods (on*)
       if (prop in EVENT_CHANNEL_MAP) {
         const channel = EVENT_CHANNEL_MAP[prop]

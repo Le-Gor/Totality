@@ -24,7 +24,7 @@ interface ReleaseDates {
 }
 interface MovieRef { id: number; title: string; year?: number; posterUrl: string | null }
 interface EpisodeRef { season_number: number; episode_number: number; name?: string; air_date: string | null }
-interface ShowRef { id: number; name: string; posterUrl: string | null; platform?: string; inLibrary: boolean }
+interface ShowRef { id: number; name: string; posterUrl: string | null; platform?: string; inLibrary: boolean; libraryTitle?: string }
 type EpisodeBrief = { season_number: number; air_date?: string | null } | null | undefined
 export interface TraktPremiere {
   first_aired: string
@@ -102,6 +102,7 @@ export function episodeEntries(show: ShowRef, episodes: EpisodeRef[], month: str
     return {
       date: first.air_date!, kind: 'episode', mediaType: 'tv', tmdbId: show.id, title: show.name, detail,
       platform: show.platform, posterUrl: show.posterUrl, inLibrary: show.inLibrary,
+      seasonNumber: first.season_number, libraryTitle: show.libraryTitle,
     }
   })
 }
@@ -118,6 +119,7 @@ export function premiereEntries(items: TraktPremiere[], month: string, skip: Set
     return [{
       date, kind: season === 1 ? 'series' : 'season', mediaType: 'tv', tmdbId: id, title: p.show.title, year: p.show.year,
       detail: season === 1 ? undefined : `Season ${season}`, platform: p.show.network || undefined, posterUrl: null, inLibrary: false,
+      seasonNumber: season,
     }]
   })
 }
@@ -137,12 +139,13 @@ export class ReleaseCalendarService {
     const first = `${month}-01`
     const last = `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`
     const library = db.getLibraryTmdbIds()
-    const ownedMovies = new Set(library.movies.map(Number))
-    const ownedShows = new Set(library.shows.map(Number))
+    const ownedMovies = new Map(library.movies.map(r => [Number(r.tmdbId), r.id]))
+    const libraryShows = new Map(library.shows.map(r => [Number(r.tmdbId), r.title]))
+    const ownedShows = new Set(libraryShows.keys())
 
     const results = await Promise.all([
       this.movies(country, first, last, month, opts, ownedMovies),
-      this.libraryEpisodes(first, month, ownedShows),
+      this.libraryEpisodes(first, month, libraryShows),
       this.newSeries(country, first, last, ownedShows)
         .then(async series => [...series, ...await this.premieres(y, m, month, new Set([...ownedShows, ...series.map(s => s.tmdbId)]))]),
     ])
@@ -159,7 +162,7 @@ export class ReleaseCalendarService {
     return [firstPage, ...rest].flatMap(p => p.results)
   }
 
-  private async movies(country: string, first: string, last: string, month: string, options: CalendarOptions, owned: Set<number>): Promise<CalendarEntry[]> {
+  private async movies(country: string, first: string, last: string, month: string, options: CalendarOptions, owned: Map<number, number>): Promise<CalendarEntry[]> {
     const tmdb = getTMDBService()
     const found = new Map<number, MovieRef>()
     const fallback = country === 'US' ? undefined : 'US'
@@ -184,7 +187,9 @@ export class ReleaseCalendarService {
 
     const perMovie = await Promise.all([...found.values()].map(async mv => {
       try {
-        return movieEntries(mv, await tmdb.getMovieReleaseDates(String(mv.id)), country, month, options, owned.has(mv.id), fallback)
+        const libraryId = owned.get(mv.id)
+        return movieEntries(mv, await tmdb.getMovieReleaseDates(String(mv.id)), country, month, options, libraryId !== undefined, fallback)
+          .map(e => (libraryId === undefined ? e : { ...e, libraryId }))
       } catch {
         return []
       }
@@ -192,9 +197,9 @@ export class ReleaseCalendarService {
     return perMovie.flat()
   }
 
-  private async libraryEpisodes(first: string, month: string, shows: Set<number>): Promise<CalendarEntry[]> {
+  private async libraryEpisodes(first: string, month: string, shows: Map<number, string>): Promise<CalendarEntry[]> {
     const tmdb = getTMDBService()
-    const perShow = await Promise.all([...shows].map(async id => {
+    const perShow = await Promise.all([...shows].map(async ([id, libraryTitle]) => {
       try {
         const show = await tmdb.getTVShowDetails(String(id)) as Awaited<ReturnType<typeof tmdb.getTVShowDetails>> & {
           next_episode_to_air?: EpisodeBrief
@@ -207,7 +212,7 @@ export class ReleaseCalendarService {
         const episodes = (await Promise.all([...seasons].map(s => tmdb.getSeasonDetails(String(id), s)))).flatMap(s => s.episodes)
         return episodeEntries({
           id, name: show.name, posterUrl: tmdb.buildImageUrl(show.poster_path, 'w92'),
-          platform: show.networks?.[0]?.name, inLibrary: true,
+          platform: show.networks?.[0]?.name, inLibrary: true, libraryTitle,
         }, episodes, month)
       } catch {
         return []
@@ -229,7 +234,7 @@ export class ReleaseCalendarService {
       try { platform = (await tmdb.getTVShowDetails(String(s.id))).networks?.[0]?.name } catch { /* listed without it */ }
       return {
         date: s.first_air_date, kind: 'series', mediaType: 'tv', tmdbId: s.id, title: s.name, year: yearOf(s.first_air_date),
-        platform, posterUrl: tmdb.buildImageUrl(s.poster_path, 'w92'), inLibrary: false,
+        platform, posterUrl: tmdb.buildImageUrl(s.poster_path, 'w92'), inLibrary: false, seasonNumber: 1,
       }
     }))
   }

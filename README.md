@@ -158,7 +158,9 @@ A month of upcoming releases in your country (TMDB), from the calendar button in
 - **New series** — series starting on streaming platforms in your country (TMDB) or on TV (Trakt)
 - **Cinema** — theatrical releases, off by default
 - **Physical** — DVD, Blu-ray and 4K Ultra HD releases with their formats, off by default (often on US dates: TMDB has few disc dates elsewhere)
+- Click a title to open it in your library, or for a summary from TMDB when you don't have it
 - Add upcoming movies to the wishlist to get release alerts; the country is set in Settings → Monitoring
+- In server mode it is also a page of its own at `/calendar` (see [docs/docker.md](docs/docker.md))
 
 ### AI Assistant
 

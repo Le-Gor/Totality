@@ -11,7 +11,7 @@ import { TaskQueuePanel } from './components/ui/TaskQueuePanel'
 import { CalendarPanel } from './components/calendar/CalendarPanel'
 import { SourceProvider, useSources } from './contexts/SourceContext'
 import { WishlistProvider } from './contexts/WishlistContext'
-import { NavigationProvider, useNavigation } from './contexts/NavigationContext'
+import { NavigationProvider, useNavigation, type NavigationTarget } from './contexts/NavigationContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ThemeProvider, useTheme } from './contexts/ThemeContext'
 import { AddSourceModal } from './components/sources/AddSourceModal'
@@ -446,6 +446,12 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
     setShowCalendarPanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowCalendarPanel(v); return v })
   }
 
+  const handleOpenFromCalendar = (target: NavigationTarget) => {
+    setShowCalendarPanel(false)
+    handleNavigateToLibrary(target.type === 'movie' ? 'movies' : 'tv')
+    navigateTo(target)
+  }
+
 
   if (isLoading) {
     return (
@@ -532,7 +538,7 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
             }}
           >
             <div className="absolute inset-0 flex flex-col overflow-hidden">
-              <CalendarPanel isOpen={true} inline={true} onClose={() => setShowCalendarPanel(false)} />
+              <CalendarPanel isOpen={true} inline={true} onClose={() => setShowCalendarPanel(false)} onOpenInLibrary={handleOpenFromCalendar} />
             </div>
           </main>
         ) : isMobile && showWishlistPanel ? (
@@ -642,7 +648,7 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
         {/* Calendar Panel */}
         {!isMobile && (
           <SectionErrorBoundary section="Calendar" compact>
-            <CalendarPanel isOpen={showCalendarPanel} onClose={() => setShowCalendarPanel(false)} />
+            <CalendarPanel isOpen={showCalendarPanel} onClose={() => setShowCalendarPanel(false)} onOpenInLibrary={handleOpenFromCalendar} />
           </SectionErrorBoundary>
         )}
         {/* Task Queue Panel */}

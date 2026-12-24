@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import CalendarApp from './CalendarApp'
 import './styles/index.css'
 
 async function boot() {
@@ -10,9 +11,12 @@ async function boot() {
     await initWebTransport()
   }
 
+  // The release calendar on its own (web mode): /calendar
+  const calendarOnly = location.pathname.replace(/\/+$/, '') === '/calendar'
+
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <App />
+      {calendarOnly ? <CalendarApp /> : <App />}
     </React.StrictMode>,
   )
 }

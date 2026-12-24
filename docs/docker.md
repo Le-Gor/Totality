@@ -48,6 +48,16 @@ totality.example.com {
 }
 ```
 
+The release calendar is also a page of its own at `/calendar` (same PIN login). To give it its own site,
+send `/` there; the full app stays reachable at `/app`, where calendar entries in your library open:
+
+```
+calendar.example.com {
+    redir / /calendar
+    reverse_proxy totality:9470
+}
+```
+
 ## Differences from the desktop app
 
 - **Settings managed by the environment**: PIN, port and HTTPS. The Web Access panel in Settings doesn't apply.

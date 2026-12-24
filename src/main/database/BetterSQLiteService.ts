@@ -4157,12 +4157,16 @@ export class BetterSQLiteService {
   /**
    * Get TV shows grouped by series_title with pagination support
    */
-  getLibraryTmdbIds(): { movies: string[]; shows: string[] } {
+  /** TMDB ids in the library, with the movie's media item id / the show's title (to open them) */
+  getLibraryTmdbIds(): { movies: Array<{ tmdbId: string; id: number }>; shows: Array<{ tmdbId: string; title: string }> } {
     if (!this.db) throw new Error('Database not initialized')
-    const ids = (sql: string) => (this.db!.prepare(sql).all() as Array<{ id: string }>).map(r => r.id)
     return {
-      movies: ids("SELECT DISTINCT tmdb_id AS id FROM media_items WHERE type = 'movie' AND tmdb_id IS NOT NULL"),
-      shows: ids("SELECT DISTINCT series_tmdb_id AS id FROM media_items WHERE type = 'episode' AND series_tmdb_id IS NOT NULL"),
+      movies: this.db.prepare(
+        "SELECT tmdb_id AS tmdbId, MIN(id) AS id FROM media_items WHERE type = 'movie' AND tmdb_id IS NOT NULL GROUP BY tmdb_id"
+      ).all() as Array<{ tmdbId: string; id: number }>,
+      shows: this.db.prepare(
+        "SELECT series_tmdb_id AS tmdbId, MIN(series_title) AS title FROM media_items WHERE type = 'episode' AND series_tmdb_id IS NOT NULL GROUP BY series_tmdb_id"
+      ).all() as Array<{ tmdbId: string; title: string }>,
     }
   }
 

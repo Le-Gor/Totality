@@ -77,9 +77,9 @@ describe('release calendar', () => {
       { first_aired: '2026-12-12T20:00:00.000Z', episode: { season: 2 }, show: show(null, 'No TMDB id') },
       { first_aired: '2027-01-05T20:00:00.000Z', episode: { season: 2 }, show: show(13, 'Next month') },
     ]
-    expect(premiereEntries(items, '2026-12', new Set([12])).map(e => [e.kind, e.tmdbId, e.detail, e.platform])).toEqual([
-      ['season', 10, 'Season 3', 'HBO'],
-      ['series', 11, undefined, 'HBO'],
+    expect(premiereEntries(items, '2026-12', new Set([12])).map(e => [e.kind, e.tmdbId, e.detail, e.platform, e.seasonNumber])).toEqual([
+      ['season', 10, 'Season 3', 'HBO', 3],
+      ['series', 11, undefined, 'HBO', 1],
     ])
   })
 

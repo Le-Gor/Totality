@@ -22,6 +22,11 @@ export interface CalendarEntry {
   platform?: string
   posterUrl: string | null
   inLibrary: boolean
+  /** TV: the season the entry is about */
+  seasonNumber?: number
+  /** In the library: the movie's media item id, or the show's title there (to open it in Totality) */
+  libraryId?: number
+  libraryTitle?: string
   /** Set when the date is another country's (US): the movie has no such release date in the user's country yet */
   country?: string
 }
