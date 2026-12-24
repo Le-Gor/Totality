@@ -152,8 +152,10 @@ Track media you want to acquire:
 A month of upcoming releases in your country (TMDB), from the calendar button in the top bar:
 - **Streaming** — movies premiering on Netflix, Prime Video, Disney+, etc., with the platform
 - **Digital** — movies released to buy or rent digitally
+- **US dates** — movies with no digital date in your country yet are listed on their US date, marked "US" (TMDB's release data outside the US is thin)
 - **My shows** — new episodes of the TV shows in your library (a season dropped at once is one entry)
-- **New series** — series starting on streaming platforms in your country
+- **New seasons** — season premieres of shows you don't have yet (Trakt)
+- **New series** — series starting on streaming platforms in your country (TMDB) or on TV (Trakt)
 - **Cinema** — theatrical releases, off by default
 - Add upcoming movies to the wishlist to get release alerts; the country is set in Settings → Monitoring
 

@@ -1,15 +1,18 @@
 /**
- * ReleaseCalendarService — one month of upcoming releases in the user's country, from TMDB:
+ * ReleaseCalendarService — one month of upcoming releases in the user's country:
  * - movies premiering on streaming platforms or released digitally (and in cinemas, on request),
- *   most popular first, plus every movie on the wishlist
- * - new episodes of the shows in the library
- * - new series on streaming platforms
+ *   most popular first, plus every movie on the wishlist (TMDB). Movies with no digital date in the
+ *   user's country yet are listed on their US date, marked as such: TMDB's data outside the US is thin
+ * - new episodes of the shows in the library (TMDB)
+ * - new series on streaming platforms (TMDB) and season/series premieres (Trakt)
  *
  * TMDB requests are cached for 24 h by TMDBService; the assembled month for an hour here.
  */
 
 import { getDatabase } from '../database/getDatabase'
 import { getTMDBService } from './TMDBService'
+import { WatchlistSyncService } from './WatchlistSyncService'
+import { fetchJSON } from './utils/httpClient'
 import { releaseCountry } from '../../shared/regions'
 import type { CalendarEntry, CalendarOptions } from '../../shared/calendar'
 
@@ -23,6 +26,15 @@ interface MovieRef { id: number; title: string; year?: number; posterUrl: string
 interface EpisodeRef { season_number: number; episode_number: number; name?: string; air_date: string | null }
 interface ShowRef { id: number; name: string; posterUrl: string | null; platform?: string; inLibrary: boolean }
 type EpisodeBrief = { season_number: number; air_date?: string | null } | null | undefined
+export interface TraktPremiere {
+  first_aired: string
+  episode: { season: number }
+  show: { title: string; year?: number; network?: string | null; ids: { tmdb?: number | null } }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+/** YYYY-MM-DD in local time (the server's TZ) */
+const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
 const yearOf = (date?: string): number | undefined => (date ? parseInt(date.slice(0, 4), 10) || undefined : undefined)
 
@@ -31,6 +43,19 @@ const yearOf = (date?: string): number | undefined => (date ? parseInt(date.slic
  * TMDB release types: 2/3 = theatrical, 4 = digital (the note names the platform: "Netflix"…).
  */
 export function movieEntries(
+  movie: MovieRef, releaseDates: ReleaseDates, country: string, month: string, cinema: boolean, inLibrary: boolean,
+  fallbackCountry?: string
+): CalendarEntry[] {
+  const local = releasesIn(movie, releaseDates, country, month, cinema, inLibrary)
+  if (!fallbackCountry || fallbackCountry === country || local.some(e => e.kind !== 'cinema')) return local
+  // Only a first digital release there: an earlier one means an old movie moving between platforms
+  const abroad = releaseDates.results.find(r => r.iso_3166_1 === fallbackCountry)?.release_dates ?? []
+  if (abroad.some(r => r.type === 4 && r.release_date.slice(0, 7) < month)) return local
+  // No digital release here this month: the fallback country's, marked (never its cinema dates)
+  return [...local, ...releasesIn(movie, releaseDates, fallbackCountry, month, false, inLibrary).map(e => ({ ...e, country: fallbackCountry }))]
+}
+
+function releasesIn(
   movie: MovieRef, releaseDates: ReleaseDates, country: string, month: string, cinema: boolean, inLibrary: boolean
 ): CalendarEntry[] {
   const releases = releaseDates.results.find(r => r.iso_3166_1 === country)?.release_dates ?? []
@@ -72,6 +97,22 @@ export function episodeEntries(show: ShowRef, episodes: EpisodeRef[], month: str
   })
 }
 
+/** Trakt season premieres in `month` (local time), minus the shows in `skip`; posters are filled in later */
+export function premiereEntries(items: TraktPremiere[], month: string, skip: Set<number>): CalendarEntry[] {
+  const seen = new Set<number>()
+  return items.flatMap((p): CalendarEntry[] => {
+    const id = p.show.ids.tmdb
+    const date = localDay(new Date(p.first_aired))
+    if (!id || skip.has(id) || seen.has(id) || !date.startsWith(month)) return []
+    seen.add(id)
+    const season = p.episode.season
+    return [{
+      date, kind: season === 1 ? 'series' : 'season', mediaType: 'tv', tmdbId: id, title: p.show.title, year: p.show.year,
+      detail: season === 1 ? undefined : `Season ${season}`, platform: p.show.network || undefined, posterUrl: null, inLibrary: false,
+    }]
+  })
+}
+
 export class ReleaseCalendarService {
   private cache = new Map<string, { at: number; entries: CalendarEntry[] }>()
 
@@ -93,7 +134,8 @@ export class ReleaseCalendarService {
     const results = await Promise.all([
       this.movies(country, first, last, month, cinema, ownedMovies),
       this.libraryEpisodes(first, month, ownedShows),
-      this.newSeries(country, first, last, ownedShows),
+      this.newSeries(country, first, last, ownedShows)
+        .then(async series => [...series, ...await this.premieres(y, m, month, new Set([...ownedShows, ...series.map(s => s.tmdbId)]))]),
     ])
     const entries = results.flat().sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
     this.cache.set(key, { at: Date.now(), entries })
@@ -111,9 +153,11 @@ export class ReleaseCalendarService {
   private async movies(country: string, first: string, last: string, month: string, cinema: boolean, owned: Set<number>): Promise<CalendarEntry[]> {
     const tmdb = getTMDBService()
     const found = new Map<number, MovieRef>()
-    for (const types of cinema ? ['4', '2|3'] : ['4']) {
+    const fallback = country === 'US' ? undefined : 'US'
+    const searches = [[country, '4'], ...(cinema ? [[country, '2|3']] : []), ...(fallback ? [[fallback, '4']] : [])]
+    for (const [region, types] of searches) {
       const movies = await this.pages(page => tmdb.discoverMoviesRaw({
-        region: country, with_release_type: types, 'release_date.gte': first, 'release_date.lte': last,
+        region, with_release_type: types, 'release_date.gte': first, 'release_date.lte': last,
         sort_by: 'popularity.desc', include_adult: 'false', page,
       }))
       for (const mv of movies) {
@@ -128,7 +172,7 @@ export class ReleaseCalendarService {
 
     const perMovie = await Promise.all([...found.values()].map(async mv => {
       try {
-        return movieEntries(mv, await tmdb.getMovieReleaseDates(String(mv.id)), country, month, cinema, owned.has(mv.id))
+        return movieEntries(mv, await tmdb.getMovieReleaseDates(String(mv.id)), country, month, cinema, owned.has(mv.id), fallback)
       } catch {
         return []
       }
@@ -174,6 +218,31 @@ export class ReleaseCalendarService {
       return {
         date: s.first_air_date, kind: 'series', mediaType: 'tv', tmdbId: s.id, title: s.name, year: yearOf(s.first_air_date),
         platform, posterUrl: tmdb.buildImageUrl(s.poster_path, 'w92'), inLibrary: false,
+      }
+    }))
+  }
+
+  /** Season and series premieres from Trakt's calendar (US-centric, all networks), with TMDB posters */
+  private async premieres(y: number, m: number, month: string, skip: Set<number>): Promise<CalendarEntry[]> {
+    const tmdb = getTMDBService()
+    // Trakt's days are UTC: start a day early so late-evening premieres on the 1st (local) are included
+    const start = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate() + 1
+    let items: TraktPremiere[]
+    try {
+      items = await fetchJSON<TraktPremiere[]>(`https://api.trakt.tv/calendars/all/shows/premieres/${start}/${days}`, {
+        params: { extended: 'full' }, timeoutMs: 15000,
+        headers: { 'trakt-api-version': '2', 'trakt-api-key': WatchlistSyncService.TRAKT_CLIENT_ID, 'User-Agent': 'Totality/1.0' },
+      })
+    } catch {
+      return [] // Trakt down: the TMDB parts still show
+    }
+    return Promise.all(premiereEntries(items, month, skip).map(async e => {
+      try {
+        const show = await tmdb.getTVShowDetails(String(e.tmdbId))
+        return { ...e, posterUrl: tmdb.buildImageUrl(show.poster_path, 'w92'), platform: e.platform ?? show.networks?.[0]?.name }
+      } catch {
+        return e
       }
     }))
   }

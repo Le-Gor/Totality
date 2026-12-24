@@ -7,9 +7,10 @@ export interface CalendarEntry {
    * digital:  movie released to buy/rent digitally
    * cinema:   theatrical release (only when asked for)
    * episode:  new episode(s) of a show in the library
-   * series:   new series on a streaming platform in the user's country
+   * series:   new series on a streaming platform in the user's country, or premiering on TV (Trakt)
+   * season:   new season of a show not in the library (Trakt premieres)
    */
-  kind: 'platform' | 'digital' | 'cinema' | 'episode' | 'series'
+  kind: 'platform' | 'digital' | 'cinema' | 'episode' | 'series' | 'season'
   mediaType: 'movie' | 'tv'
   tmdbId: number
   title: string
@@ -20,6 +21,8 @@ export interface CalendarEntry {
   platform?: string
   posterUrl: string | null
   inLibrary: boolean
+  /** Set when the date is another country's (US): the movie has no digital release date in the user's country yet */
+  country?: string
 }
 
 export interface CalendarOptions {

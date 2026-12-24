@@ -18,11 +18,14 @@ const KINDS: Array<{ id: Kind; label: string; filter: string; badge: 'primary' |
   { id: 'platform', label: 'Streaming', filter: 'Streaming', badge: 'primary' },
   { id: 'digital', label: 'Digital', filter: 'Digital', badge: 'default' },
   { id: 'episode', label: 'Episode', filter: 'My shows', badge: 'default' },
+  { id: 'season', label: 'New season', filter: 'New seasons', badge: 'primary' },
   { id: 'series', label: 'New series', filter: 'New series', badge: 'primary' },
   { id: 'cinema', label: 'Cinema', filter: 'Cinema', badge: 'warning' },
 ]
 const KIND = Object.fromEntries(KINDS.map(k => [k.id, k])) as Record<Kind, (typeof KINDS)[number]>
-const DEFAULT_FILTERS: Record<Kind, boolean> = { platform: true, digital: true, episode: true, series: true, cinema: false }
+/** abroad: movies listed on their US date (no digital date in the user's country yet) */
+type Filters = Record<Kind | 'abroad', boolean>
+const DEFAULT_FILTERS: Filters = { platform: true, digital: true, episode: true, season: true, series: true, cinema: false, abroad: true }
 const FILTERS_KEY = 'calendar_filters'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -34,7 +37,7 @@ const shiftMonth = (month: string, delta: number) => {
 }
 const regionNames = new Intl.DisplayNames(undefined, { type: 'region' })
 
-function loadFilters(): Record<Kind, boolean> {
+function loadFilters(): Filters {
   try {
     return { ...DEFAULT_FILTERS, ...JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}') }
   } catch {
@@ -87,7 +90,7 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
   const days = useMemo(() => {
     const byDay = new Map<string, CalendarEntry[]>()
     for (const e of entries) {
-      if (filters[e.kind]) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e])
+      if (filters[e.kind] && (filters.abroad || !e.country)) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e])
     }
     return [...byDay.entries()]
   }, [entries, filters])
@@ -141,6 +144,18 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
             {k.filter}
           </button>
         ))}
+        {entries.some(e => e.country) && (
+          <button
+            onClick={() => setFilters(f => ({ ...f, abroad: !f.abroad }))}
+            aria-pressed={filters.abroad}
+            title={`Movies with no digital release date in ${country} yet, on their US date`}
+            className={`px-2.5 py-1 rounded-full text-caption transition-colors border ${
+              filters.abroad ? 'bg-foreground text-background border-foreground' : 'text-muted-foreground border-border/50 hover:text-foreground'
+            }`}
+          >
+            US dates
+          </button>
+        )}
       </div>
 
       {/* Days */}
@@ -175,6 +190,9 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
                       </p>
                       <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
                         <Badge variant={KIND[e.kind].badge}>{KIND[e.kind].label}</Badge>
+                        {e.country && (
+                          <span title={`${e.country} date: no digital release date in ${country} yet`}><Badge>{e.country}</Badge></span>
+                        )}
                         <span className="text-caption text-muted-foreground truncate">
                           {[e.platform, e.detail].filter(Boolean).join(' · ')}
                         </span>

@@ -25,7 +25,7 @@ export class WatchlistSyncService {
   /**
    * Import Trakt watchlist into Totality wishlist
    */
-  private static readonly TRAKT_CLIENT_ID = 'ext9CqECYBdgac-247pr0cfSoy8BrjKAGk65gUSFdEE'
+  static readonly TRAKT_CLIENT_ID = 'ext9CqECYBdgac-247pr0cfSoy8BrjKAGk65gUSFdEE'
 
   async syncTrakt(username: string): Promise<{ added: number; total: number }> {
     const apiKey = WatchlistSyncService.TRAKT_CLIENT_ID
