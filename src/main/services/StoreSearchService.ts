@@ -14,7 +14,8 @@ export interface StoreLink {
   category: 'aggregator' | 'digital' | 'physical'
 }
 
-export type StoreRegion = 'us' | 'uk' | 'de' | 'fr' | 'ca' | 'au'
+import type { StoreRegion } from '../../shared/regions'
+export type { StoreRegion }
 
 export class StoreSearchService {
   private region: StoreRegion = 'us'
@@ -222,6 +223,13 @@ export class StoreSearchService {
       fr: 'fr',
       ca: 'ca',
       au: 'com.au',
+      it: 'it',
+      es: 'es',
+      jp: 'co.jp',
+      br: 'com.br',
+      mx: 'com.mx',
+      in: 'in',
+      nl: 'nl',
     }
     return tldMap[this.region]
   }

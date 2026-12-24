@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 // Import shared types from main process (type-only, no runtime code)
 import type { ConnectionTestResult } from '@main/types/ipc'
+import type { StoreRegion } from '../shared/regions'
 
 // Re-export for consumers of this module
 export type { ConnectionTestResult } from '@main/types/ipc'
@@ -1680,8 +1681,8 @@ export interface ElectronAPI {
     category: 'aggregator' | 'digital' | 'physical'
   }>>
   wishlistOpenStoreLink: (url: string) => Promise<{ success: boolean }>
-  wishlistSetRegion: (region: 'us' | 'uk' | 'de' | 'fr' | 'ca' | 'au') => Promise<{ success: boolean }>
-  wishlistGetRegion: () => Promise<'us' | 'uk' | 'de' | 'fr' | 'ca' | 'au'>
+  wishlistSetRegion: (region: StoreRegion) => Promise<{ success: boolean }>
+  wishlistGetRegion: () => Promise<StoreRegion>
   wishlistExportCsv: () => Promise<{ success: boolean; path?: string; count?: number; cancelled?: boolean }>
 
   // Notifications (legacy)

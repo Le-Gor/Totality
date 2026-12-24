@@ -8,6 +8,7 @@ import type { WishlistItem } from '../types/database'
 import type { StoreRegion } from '../services/StoreSearchService'
 import { validateInput, PositiveIntSchema, WishlistItemSchema, WishlistFiltersSchema, SafeUrlSchema, StoreRegionSchema } from '../validation/schemas'
 import { z } from 'zod'
+import { isStoreRegion } from '../../shared/regions'
 
 /**
  * Strip proxy-image prefix from URLs stored by web/mobile clients.
@@ -29,6 +30,9 @@ function unwrapProxyUrl(url: string | null | undefined): string | undefined {
 export function registerWishlistHandlers() {
   const db = getDatabase()
   const storeService = getStoreSearchService()
+  // Restore the saved region (store links otherwise fall back to US after every restart)
+  const savedRegion = db.getSetting('store_region')
+  if (isStoreRegion(savedRegion)) storeService.setRegion(savedRegion)
 
   // ============================================================================
   // WISHLIST CRUD

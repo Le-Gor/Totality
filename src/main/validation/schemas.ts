@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod'
+import { STORE_REGIONS } from '../../shared/regions'
 
 // ============================================================================
 // COMMON SCHEMAS
@@ -198,7 +199,7 @@ export const ExportCSVOptionsSchema = z.object({
 /**
  * Store region
  */
-export const StoreRegionSchema = z.enum(['us', 'uk', 'ca', 'au', 'de', 'fr', 'it', 'es', 'jp', 'br', 'mx', 'in', 'nl'])
+export const StoreRegionSchema = z.enum(STORE_REGIONS)
 
 /**
  * Exclusion parameters

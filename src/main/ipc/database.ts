@@ -7,6 +7,7 @@ import { getTMDBService } from '../services/TMDBService'
 import { invalidateNfsMappingsCache } from '../providers/kodi/KodiDatabaseSchema'
 import { getErrorMessage, isNodeError } from './utils'
 import { safeSend } from './utils/safeSend'
+import { releaseCountry } from '../../shared/regions'
 import fs from 'fs/promises'
 import type { MediaItem } from '../types/database'
 import { validateInput, PositiveIntSchema, NonEmptyStringSchema, SettingKeySchema, SettingValueSchema, MediaItemFiltersSchema, TVShowFiltersSchema, MediaItemSchema, QualityScoreSchema, NfsMappingsSchema, ExportCSVOptionsSchema, AddExclusionSchema, OptionalSourceIdSchema, FilePathSchema, LetterOffsetSchema } from '../validation/schemas'
@@ -210,6 +211,13 @@ export function registerDatabaseHandlers() {
       // Refresh TMDB API key when it changes (no restart needed)
       if (validKey === 'tmdb_api_key') {
         getTMDBService().refreshApiKey()
+      }
+
+      // Start/stop release alert polling now (it otherwise only starts with the app)
+      if (validKey === 'release_alerts_enabled') {
+        const { getReleaseAlertService } = await import('../services/ReleaseAlertService')
+        if (validValue === 'true') await getReleaseAlertService().start()
+        else getReleaseAlertService().stop()
       }
 
       // Broadcast settings change event to all windows
@@ -597,7 +605,7 @@ export function registerDatabaseHandlers() {
       console.log('[movie:searchTMDB] Got', response.results.length, 'results')
 
       // Transform results and enrich with physical/digital release dates
-      const region = (db.getSetting('store_region') || 'US').toUpperCase()
+      const region = releaseCountry(db.getSetting('store_region'))
       const results = await Promise.all(response.results.slice(0, 10).map(async movie => {
         let physical_release_date: string | null = null
         try {

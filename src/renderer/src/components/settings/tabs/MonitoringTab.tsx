@@ -12,6 +12,10 @@ import { Loader2, Radio, Bell } from 'lucide-react'
 import { Toggle } from '../../ui/Toggle'
 import { Button, Card, Select, Input } from '../../ui'
 import { SETTING_KEYS } from '../../../../../shared/settingKeys'
+import { STORE_REGIONS, releaseCountry, isStoreRegion } from '../../../../../shared/regions'
+import { useWishlist } from '../../../contexts/WishlistContext'
+
+const regionNames = new Intl.DisplayNames(undefined, { type: 'region' })
 
 interface MonitoringConfig {
   enabled: boolean
@@ -73,6 +77,7 @@ export function MonitoringTab() {
   const [releaseAlertsEnabled, setReleaseAlertsEnabled] = useState(false)
   const [releaseAlertDays, setReleaseAlertDays] = useState('30')
   const [alertStatus, setAlertStatus] = useState<string | null>(null)
+  const { region, setRegion } = useWishlist()
 
   useEffect(() => {
     const load = async () => {
@@ -205,6 +210,21 @@ export function MonitoringTab() {
           </div>
           {releaseAlertsEnabled && (
             <>
+              <div className="flex items-center justify-between px-4 py-3">
+                <div>
+                  <p className="text-label text-foreground">Country</p>
+                  <p className="text-caption text-muted-foreground">Release dates for this country (falls back to US). Also picks the Amazon store for store links</p>
+                </div>
+                <Select
+                  inputSize="sm"
+                  value={region}
+                  onChange={e => { if (isStoreRegion(e.target.value)) void setRegion(e.target.value) }}
+                >
+                  {STORE_REGIONS.map(r => (
+                    <option key={r} value={r}>{regionNames.of(releaseCountry(r)) ?? r.toUpperCase()}</option>
+                  ))}
+                </Select>
+              </div>
               <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-label text-foreground">Alert window (days ahead)</span>
                 <Input

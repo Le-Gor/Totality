@@ -9,6 +9,7 @@ import { getDatabase } from '../database/getDatabase'
 import { getTMDBService } from './TMDBService'
 import { emitNotificationCreated } from '../ipc/utils/notificationEmitter'
 import { getLoggingService } from './LoggingService'
+import { releaseCountry } from '../../shared/regions'
 
 const RELEASE_TYPE_LABELS: Record<number, string> = {
   1: 'Premiere',
@@ -24,6 +25,7 @@ export class ReleaseAlertService {
   private alertedIds = new Set<string>() // "tmdbId:type" keys already alerted
 
   async start(): Promise<void> {
+    this.stop() // idempotent: also called when the setting is toggled on
     const db = getDatabase()
     // Restore alerted IDs from previous sessions
     const saved = db.getSetting('release_alert_sent_ids')
@@ -32,6 +34,7 @@ export class ReleaseAlertService {
     }
     const enabled = db.getSetting('release_alerts_enabled')
     if (enabled !== 'true') return
+    console.log('[ReleaseAlertService] Started: checking wishlist release dates every 6 hours')
 
     // Run initial check after a short delay to let app settle
     this.startupTimer = setTimeout(() => {
@@ -50,6 +53,7 @@ export class ReleaseAlertService {
   }
 
   stop(): void {
+    if (this.pollingTimer) console.log('[ReleaseAlertService] Stopped')
     if (this.startupTimer) {
       clearTimeout(this.startupTimer)
       this.startupTimer = null
@@ -71,7 +75,7 @@ export class ReleaseAlertService {
     const today = new Date().toISOString().split('T')[0]
 
     // Get user's region for country-specific release dates
-    const region = (db.getSetting('store_region') || 'US').toUpperCase()
+    const region = releaseCountry(db.getSetting('store_region'))
 
     try {
       await tmdb.initialize()

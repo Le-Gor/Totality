@@ -64,7 +64,8 @@ export interface StoreLink {
   category: 'aggregator' | 'digital' | 'physical'
 }
 
-export type StoreRegion = 'us' | 'uk' | 'de' | 'fr' | 'ca' | 'au'
+import type { StoreRegion } from '../../../shared/regions'
+export type { StoreRegion }
 
 export interface WishlistCounts {
   missing: number
