@@ -552,10 +552,10 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
           </main>
         ) : currentView === 'calendar' ? (
           <main
-            className={`fixed ${isMobile ? 'inset-0 bg-background' : ''}`}
+            className={`fixed ${isMobile ? 'inset-0 bg-background' : 'transition-[left] duration-300 ease-out'}`}
             style={isMobile
               ? { paddingTop: 'max(env(safe-area-inset-top, 0px), 8px)' }
-              : { top: '76px', left: '16px', right: '16px', bottom: '0px' }}
+              : { top: '76px', left: sidebarCollapsed ? '96px' : '288px', right: '16px', bottom: '0px' }}
           >
             <SectionErrorBoundary section="Calendar">
               <CalendarView onOpenInLibrary={handleOpenFromCalendar} isMobile={isMobile} />
