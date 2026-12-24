@@ -2,14 +2,13 @@
  * CalendarView — the Calendar section: a month of upcoming releases in the user's country.
  * Movies on streaming platforms and digital, new episodes of library shows, new seasons and series;
  * cinema and physical (disc) releases sit behind filters that are off by default.
- * Clicking a title opens it in the library when it's there, otherwise a TMDB summary.
+ * Clicking a title opens it in the library when it's there, otherwise its TMDB page.
  */
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Check } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Badge } from '../ui/Badge'
 import { AddToWishlistButton } from '../wishlist/AddToWishlistButton'
-import { MissingItemPopup } from '../library/MissingItemPopup'
 import { useWishlist } from '../../contexts/WishlistContext'
 import type { NavigationTarget } from '../../contexts/NavigationContext'
 import { releaseCountry } from '../../../../shared/regions'
@@ -65,7 +64,6 @@ export function CalendarView({ onOpenInLibrary, isMobile = false }: CalendarView
   const [entries, setEntries] = useState<CalendarEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selected, setSelected] = useState<CalendarEntry | null>(null)
   const firstUpcomingRef = useRef<HTMLElement>(null)
   const { region } = useWishlist()
 
@@ -110,7 +108,7 @@ export function CalendarView({ onOpenInLibrary, isMobile = false }: CalendarView
   const open = (e: CalendarEntry) => {
     if (e.libraryId) onOpenInLibrary({ type: 'movie', id: e.libraryId })
     else if (e.libraryTitle) onOpenInLibrary({ type: 'tv', id: e.libraryTitle, seasonNumber: e.seasonNumber })
-    else setSelected(e)
+    else window.electronAPI.openExternal(`https://www.themoviedb.org/${e.mediaType}/${e.tmdbId}`)
   }
 
   const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
@@ -189,7 +187,7 @@ export function CalendarView({ onOpenInLibrary, isMobile = false }: CalendarView
                     <button
                       onClick={() => open(e)}
                       className="block w-full text-left"
-                      title={e.libraryId || e.libraryTitle ? 'Open in library' : 'Details'}
+                      title={e.libraryId || e.libraryTitle ? 'Open in library' : 'Open on TMDB'}
                     >
                       <div className="aspect-2/3 rounded-lg overflow-hidden bg-muted shadow-md shadow-black/20 ring-foreground/40 group-hover:ring-2 transition-shadow">
                         {e.posterUrl && <img src={e.posterUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
@@ -228,20 +226,6 @@ export function CalendarView({ onOpenInLibrary, isMobile = false }: CalendarView
           ))
         )}
       </div>
-
-      {selected && (
-        <MissingItemPopup
-          type={selected.mediaType === 'movie' ? 'movie' : 'season'}
-          title={selected.title}
-          year={selected.year}
-          airDate={selected.date}
-          seasonNumber={selected.mediaType === 'tv' ? selected.seasonNumber : undefined}
-          seriesTitle={selected.mediaType === 'tv' ? selected.title : undefined}
-          posterUrl={selected.posterUrl ?? undefined}
-          tmdbId={String(selected.tmdbId)}
-          onClose={() => setSelected(null)}
-        />
-      )}
     </div>
   )
 }
