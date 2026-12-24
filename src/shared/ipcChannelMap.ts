@@ -226,6 +226,7 @@ export const RPC_CHANNEL_MAP: Record<string, string> = {
 
   // Release alerts
   releaseAlertsCheck: 'release-alerts:check',
+  calendarGet: 'calendar:get',
 
   // Search
   mediaSearch: 'media:search',

@@ -32,6 +32,7 @@ import { registerLoggingHandlers } from '../main/ipc/logging'
 import { registerAutoUpdateHandlers } from '../main/ipc/autoUpdate'
 import { registerMoodHandlers } from '../main/ipc/mood'
 import { registerBarcodeHandlers } from '../main/ipc/barcode'
+import { registerCalendarHandlers } from '../main/ipc/calendar'
 import { registerWebAccessHandlers } from '../main/ipc/webAccess'
 import { getLiveMonitoringService } from '../main/services/LiveMonitoringService'
 import { getTaskQueueService } from '../main/services/TaskQueueService'
@@ -88,6 +89,7 @@ async function start(): Promise<void> {
   registerAutoUpdateHandlers()
   registerMoodHandlers()
   registerBarcodeHandlers()
+  registerCalendarHandlers()
   registerWebAccessHandlers()
 
   await initWebServerService(ipcHandlers, undefined, { serverMode: true }).start(port)

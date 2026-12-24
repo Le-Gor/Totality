@@ -147,6 +147,16 @@ Track media you want to acquire:
 - **Release alerts** — track digital and physical release dates for wishlist items
 - Bulk operations and CSV export
 
+### Release Calendar
+
+A month of upcoming releases in your country (TMDB), from the calendar button in the top bar:
+- **Streaming** — movies premiering on Netflix, Prime Video, Disney+, etc., with the platform
+- **Digital** — movies released to buy or rent digitally
+- **My shows** — new episodes of the TV shows in your library (a season dropped at once is one entry)
+- **New series** — series starting on streaming platforms in your country
+- **Cinema** — theatrical releases, off by default
+- Add upcoming movies to the wishlist to get release alerts; the country is set in Settings → Monitoring
+
 ### AI Assistant
 
 AI-powered library analysis and recommendations:

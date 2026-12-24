@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 // Import shared types from main process (type-only, no runtime code)
 import type { ConnectionTestResult } from '@main/types/ipc'
 import type { StoreRegion } from '../shared/regions'
+import type { CalendarEntry, CalendarOptions } from '../shared/calendar'
 
 // Re-export for consumers of this module
 export type { ConnectionTestResult } from '@main/types/ipc'
@@ -495,6 +496,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   fetchTraktWatchlist: (username: string) => ipcRenderer.invoke('sync:fetchTrakt', username) as Promise<Array<{ title: string; media_type: string; year?: number; tmdb_id?: string; poster_url?: string }>>,
   // Release alerts
   releaseAlertsCheck: () => ipcRenderer.invoke('release-alerts:check'),
+  calendarGet: (month: string, options?: CalendarOptions) => ipcRenderer.invoke('calendar:get', month, options),
   getDuplicateMedia: (sourceId?: string) => ipcRenderer.invoke('db:getDuplicateMedia', sourceId),
   getLibraryHealthScores: () => ipcRenderer.invoke('db:getLibraryHealthScores'),
   getRecentlyUpgraded: (days?: number, sourceId?: string) => ipcRenderer.invoke('db:getRecentlyUpgraded', days, sourceId),
@@ -1479,6 +1481,7 @@ export interface ElectronAPI {
   fetchTraktWatchlist: (username: string) => Promise<Array<{ title: string; media_type: string; year?: number; tmdb_id?: string; poster_url?: string }>>
   // Release alerts
   releaseAlertsCheck: () => Promise<number>
+  calendarGet: (month: string, options?: CalendarOptions) => Promise<CalendarEntry[]>
 
   getStorageAnalytics: (sourceId?: string) => Promise<{
     totalSize: number; totalItems: number

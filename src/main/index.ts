@@ -81,6 +81,7 @@ import { registerLoggingHandlers } from './ipc/logging'
 import { registerAutoUpdateHandlers } from './ipc/autoUpdate'
 import { registerMoodHandlers, setMoodMainWindow } from './ipc/mood'
 import { registerBarcodeHandlers } from './ipc/barcode'
+import { registerCalendarHandlers } from './ipc/calendar'
 import { getLiveMonitoringService } from './services/LiveMonitoringService'
 import { getTaskQueueService } from './services/TaskQueueService'
 import { setTrayUpdateCallback } from './ipc/utils/notificationEmitter'
@@ -527,6 +528,7 @@ app.whenReady().then(async () => {
     registerAutoUpdateHandlers()
     registerMoodHandlers()
     registerBarcodeHandlers()
+    registerCalendarHandlers()
     registerWebAccessHandlers()
 
     // Restore ipcMain.handle to original (interception complete)

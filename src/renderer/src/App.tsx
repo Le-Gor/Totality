@@ -8,6 +8,7 @@ import { WishlistPanel } from './components/wishlist/WishlistPanel'
 import { CompletenessPanel } from './components/library/CompletenessPanel'
 import { MoodSyncPanel } from './components/mood/MoodSyncPanel'
 import { TaskQueuePanel } from './components/ui/TaskQueuePanel'
+import { CalendarPanel } from './components/calendar/CalendarPanel'
 import { SourceProvider, useSources } from './contexts/SourceContext'
 import { WishlistProvider } from './contexts/WishlistContext'
 import { NavigationProvider, useNavigation } from './contexts/NavigationContext'
@@ -52,6 +53,7 @@ function AppContent({ isMobile = false, isTablet = false }: { isMobile?: boolean
   const [showWishlistPanel, setShowWishlistPanel] = useState(false)
 const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
   const [showTaskQueuePanel, setShowTaskQueuePanel] = useState(false)
+  const [showCalendarPanel, setShowCalendarPanel] = useState(false)
   const [showMobileSearch, setShowMobileSearch] = useState(false)
   const [wsConnected, setWsConnected] = useState(true)
   // Desktop backdrop state (passed up from MediaBrowser)
@@ -422,7 +424,7 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
     setShowSettingsModal(true)
   }
 
-  const closeAllPanels = () => { setShowCompletenessPanel(false); setShowWishlistPanel(false); setShowMoodSyncPanel(false); setShowTaskQueuePanel(false) }
+  const closeAllPanels = () => { setShowCompletenessPanel(false); setShowWishlistPanel(false); setShowMoodSyncPanel(false); setShowTaskQueuePanel(false); setShowCalendarPanel(false) }
 
   const handleToggleCompleteness = () => {
     setShowCompletenessPanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowCompletenessPanel(v); return v })
@@ -438,6 +440,10 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
 
   const handleToggleTaskQueue = () => {
     setShowTaskQueuePanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowTaskQueuePanel(v); return v })
+  }
+
+  const handleToggleCalendar = () => {
+    setShowCalendarPanel(prev => { const v = !prev; if (v) closeAllPanels(); setShowCalendarPanel(v); return v })
   }
 
 
@@ -489,10 +495,12 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
           onToggleWishlist={handleToggleWishlist}
           onToggleMoodSync={handleToggleMoodSync}
           onToggleTaskQueue={handleToggleTaskQueue}
+          onToggleCalendar={handleToggleCalendar}
           showCompletenessPanel={showCompletenessPanel}
           showWishlistPanel={showWishlistPanel}
           showMoodSyncPanel={showMoodSyncPanel}
           showTaskQueuePanel={showTaskQueuePanel}
+          showCalendarPanel={showCalendarPanel}
           isAutoRefreshing={isAutoRefreshing}
           hasMovies={hasMovies}
           hasTV={hasTV}
@@ -516,6 +524,17 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
               isMobile={isMobile}
             />
           </SectionErrorBoundary>
+        ) : isMobile && showCalendarPanel ? (
+          <main
+            className="fixed inset-0 bg-background"
+            style={{
+              paddingTop: 'max(env(safe-area-inset-top, 0px), 8px)',
+            }}
+          >
+            <div className="absolute inset-0 flex flex-col overflow-hidden">
+              <CalendarPanel isOpen={true} inline={true} onClose={() => setShowCalendarPanel(false)} />
+            </div>
+          </main>
         ) : isMobile && showWishlistPanel ? (
           <main
             className="fixed inset-0 bg-background"
@@ -620,6 +639,12 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
           isOpen={showMoodSyncPanel}
           onClose={() => setShowMoodSyncPanel(false)}
         />
+        {/* Calendar Panel */}
+        {!isMobile && (
+          <SectionErrorBoundary section="Calendar" compact>
+            <CalendarPanel isOpen={showCalendarPanel} onClose={() => setShowCalendarPanel(false)} />
+          </SectionErrorBoundary>
+        )}
         {/* Task Queue Panel */}
         <TaskQueuePanel
           isOpen={showTaskQueuePanel}
@@ -663,6 +688,7 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
         {isMobile && (
           <MobileTabBar
             activeTab={
+              showCalendarPanel ? 'calendar' :
               showWishlistPanel ? 'wishlist' :
               currentView === 'dashboard' ? 'movies' :
               libraryTab === 'movies' ? 'movies' :
@@ -670,7 +696,10 @@ const [showMoodSyncPanel, setShowMoodSyncPanel] = useState(false)
               libraryTab === 'music' ? 'music' : 'movies'
             }
             onTabChange={(tab: MobileTab) => {
-              if (tab === 'wishlist') {
+              setShowCalendarPanel(tab === 'calendar')
+              if (tab === 'calendar') {
+                setShowWishlistPanel(false)
+              } else if (tab === 'wishlist') {
                 setShowWishlistPanel(true)
                 pushHash(stateToHash({ view: 'library', wishlist: true }))
               } else {

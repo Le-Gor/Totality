@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { SETTING_KEYS } from '../../../../shared/settingKeys'
-import { Search, X, Home, Film, Tv, Music, Tags, ListChecks, Star, Settings, RefreshCw, Disc3, User, ArrowLeft, ArrowRight, Activity, Loader2 } from 'lucide-react'
+import { Search, X, Home, Film, Tv, Music, Tags, ListChecks, Star, Settings, RefreshCw, Disc3, User, ArrowLeft, ArrowRight, Activity, Loader2, CalendarDays } from 'lucide-react'
 import { useSources } from '../../contexts/SourceContext'
 import { useWishlist } from '../../contexts/WishlistContext'
 import { useNavigation } from '../../contexts/NavigationContext'
@@ -34,10 +34,12 @@ interface TopBarProps {
   onToggleWishlist: () => void
   onToggleMoodSync: () => void
   onToggleTaskQueue: () => void
+  onToggleCalendar: () => void
   showCompletenessPanel: boolean
   showWishlistPanel: boolean
   showMoodSyncPanel: boolean
   showTaskQueuePanel: boolean
+  showCalendarPanel: boolean
   isAutoRefreshing?: boolean
   hasMovies?: boolean
   hasTV?: boolean
@@ -79,10 +81,12 @@ export function TopBar({
   onToggleWishlist,
   onToggleMoodSync,
   onToggleTaskQueue,
+  onToggleCalendar,
   showCompletenessPanel,
   showWishlistPanel,
   showMoodSyncPanel,
   showTaskQueuePanel,
+  showCalendarPanel,
   isAutoRefreshing = false,
   hasMovies = false,
   hasTV = false,
@@ -179,12 +183,13 @@ export function TopBar({
         if (showWishlistPanel) { onToggleWishlist(); return }
         if (showMoodSyncPanel) { onToggleMoodSync(); return }
         if (showTaskQueuePanel) { onToggleTaskQueue(); return }
+        if (showCalendarPanel) { onToggleCalendar(); return }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onOpenSettings, onToggleCompleteness, onToggleWishlist, onToggleMoodSync, onToggleTaskQueue, showCompletenessPanel, showWishlistPanel, showMoodSyncPanel, showTaskQueuePanel])
+  }, [onOpenSettings, onToggleCompleteness, onToggleWishlist, onToggleMoodSync, onToggleTaskQueue, onToggleCalendar, showCompletenessPanel, showWishlistPanel, showMoodSyncPanel, showTaskQueuePanel, showCalendarPanel])
 
   // Debounced search
   const performSearch = useCallback(async (query: string) => {
@@ -749,6 +754,22 @@ export function TopBar({
               aria-pressed={showMoodSyncPanel}
             >
               <Tags className="w-5 h-5" />
+            </button>
+          </Tooltip>
+
+          {/* Calendar Panel Toggle */}
+          <Tooltip label="Calendar">
+            <button
+              onClick={onToggleCalendar}
+              className={`relative p-2 rounded-lg transition-colors ${
+                showCalendarPanel
+                  ? 'bg-white text-black'
+                  : 'text-white hover:bg-white/10'
+              }`}
+              aria-label="Toggle calendar panel"
+              aria-pressed={showCalendarPanel}
+            >
+              <CalendarDays className="w-5 h-5" />
             </button>
           </Tooltip>
 

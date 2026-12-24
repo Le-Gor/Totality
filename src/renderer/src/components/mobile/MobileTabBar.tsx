@@ -1,6 +1,6 @@
-import { Film, Tv, Music, Star, Search } from 'lucide-react'
+import { Film, Tv, Music, Star, Search, CalendarDays } from 'lucide-react'
 
-export type MobileTab = 'movies' | 'tv' | 'music' | 'wishlist'
+export type MobileTab = 'movies' | 'tv' | 'music' | 'wishlist' | 'calendar'
 
 interface MobileTabBarProps {
   activeTab: MobileTab
@@ -13,6 +13,7 @@ const tabs: { id: MobileTab; label: string; icon: typeof Film }[] = [
   { id: 'tv', label: 'TV Shows', icon: Tv },
   { id: 'music', label: 'Music', icon: Music },
   { id: 'wishlist', label: 'Wishlist', icon: Star },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
 ]
 
 export function MobileTabBar({ activeTab, onTabChange, onSearchOpen }: MobileTabBarProps) {

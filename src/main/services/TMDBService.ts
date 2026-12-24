@@ -458,6 +458,21 @@ export class TMDBService {
   }
 
   /**
+   * Discover movies with raw TMDB filters (https://developer.themoviedb.org/reference/discover-movie),
+   * e.g. release types and dates in a region; no minimum vote count
+   */
+  async discoverMoviesRaw(params: Record<string, string>): Promise<TMDBSearchResponse<TMDBMovieSearchResult>> {
+    return await this.request('/discover/movie', params)
+  }
+
+  /**
+   * Discover TV shows with raw TMDB filters (https://developer.themoviedb.org/reference/discover-tv); no minimum vote count
+   */
+  async discoverTVRaw(params: Record<string, string>): Promise<TMDBSearchResponse<TMDBTVSearchResult>> {
+    return await this.request('/discover/tv', params)
+  }
+
+  /**
    * Get upcoming movies (next N days)
    */
   async getUpcomingMovies(page = 1): Promise<TMDBSearchResponse<TMDBMovieSearchResult>> {
@@ -487,7 +502,7 @@ export class TMDBService {
   /**
    * Build full image URL from path
    */
-  buildImageUrl(path: string | null, size: 'w300' | 'w500' | 'original' = 'w500'): string | null {
+  buildImageUrl(path: string | null, size: 'w92' | 'w300' | 'w500' | 'original' = 'w500'): string | null {
     if (!path) return null
     return `${TMDBService.IMAGE_BASE_URL}${size}${path}`
   }
