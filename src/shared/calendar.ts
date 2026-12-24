@@ -6,11 +6,12 @@ export interface CalendarEntry {
    * platform: movie premiering on a streaming service (TMDB digital release with a platform note)
    * digital:  movie released to buy/rent digitally
    * cinema:   theatrical release (only when asked for)
+   * physical: DVD/Blu-ray/4K disc release (only when asked for); detail names the formats
    * episode:  new episode(s) of a show in the library
    * series:   new series on a streaming platform in the user's country, or premiering on TV (Trakt)
    * season:   new season of a show not in the library (Trakt premieres)
    */
-  kind: 'platform' | 'digital' | 'cinema' | 'episode' | 'series' | 'season'
+  kind: 'platform' | 'digital' | 'cinema' | 'physical' | 'episode' | 'series' | 'season'
   mediaType: 'movie' | 'tv'
   tmdbId: number
   title: string
@@ -21,11 +22,13 @@ export interface CalendarEntry {
   platform?: string
   posterUrl: string | null
   inLibrary: boolean
-  /** Set when the date is another country's (US): the movie has no digital release date in the user's country yet */
+  /** Set when the date is another country's (US): the movie has no such release date in the user's country yet */
   country?: string
 }
 
 export interface CalendarOptions {
   /** Include theatrical releases (off by default) */
   cinema?: boolean
+  /** Include DVD/Blu-ray/4K releases (off by default) */
+  physical?: boolean
 }

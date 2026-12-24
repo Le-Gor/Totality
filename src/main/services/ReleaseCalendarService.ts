@@ -1,6 +1,6 @@
 /**
  * ReleaseCalendarService — one month of upcoming releases in the user's country:
- * - movies premiering on streaming platforms or released digitally (and in cinemas, on request),
+ * - movies premiering on streaming platforms or released digitally (and in cinemas or on disc, on request),
  *   most popular first, plus every movie on the wishlist (TMDB). Movies with no digital date in the
  *   user's country yet are listed on their US date, marked as such: TMDB's data outside the US is thin
  * - new episodes of the shows in the library (TMDB)
@@ -40,35 +40,44 @@ const yearOf = (date?: string): number | undefined => (date ? parseInt(date.slic
 
 /**
  * A movie's entries for `month` (YYYY-MM) from its release dates in `country`.
- * TMDB release types: 2/3 = theatrical, 4 = digital (the note names the platform: "Netflix"…).
+ * TMDB release types: 2/3 = theatrical, 4 = digital (the note names the platform: "Netflix"…),
+ * 5 = physical (the note names the formats: "4K Ultra HD / Blu-ray / DVD").
+ * What `country` lacks this month comes from `fallbackCountry`, marked: digital and physical, never cinema.
  */
 export function movieEntries(
-  movie: MovieRef, releaseDates: ReleaseDates, country: string, month: string, cinema: boolean, inLibrary: boolean,
+  movie: MovieRef, releaseDates: ReleaseDates, country: string, month: string, options: CalendarOptions, inLibrary: boolean,
   fallbackCountry?: string
 ): CalendarEntry[] {
-  const local = releasesIn(movie, releaseDates, country, month, cinema, inLibrary)
-  if (!fallbackCountry || fallbackCountry === country || local.some(e => e.kind !== 'cinema')) return local
-  // Only a first digital release there: an earlier one means an old movie moving between platforms
+  const local = releasesIn(movie, releaseDates, country, month, options, inLibrary)
+  if (!fallbackCountry || fallbackCountry === country) return local
   const abroad = releaseDates.results.find(r => r.iso_3166_1 === fallbackCountry)?.release_dates ?? []
-  if (abroad.some(r => r.type === 4 && r.release_date.slice(0, 7) < month)) return local
-  // No digital release here this month: the fallback country's, marked (never its cinema dates)
-  return [...local, ...releasesIn(movie, releaseDates, fallbackCountry, month, false, inLibrary).map(e => ({ ...e, country: fallbackCountry }))]
+  // Digital: only a first release there, as an earlier one means an old movie moving between platforms.
+  // Physical reissues stay: a new 4K disc of an old movie is a real release.
+  const digital = !local.some(e => e.kind === 'platform' || e.kind === 'digital')
+    && !abroad.some(r => r.type === 4 && r.release_date.slice(0, 7) < month)
+  const physical = options.physical === true && !local.some(e => e.kind === 'physical')
+  const extra = releasesIn(movie, releaseDates, fallbackCountry, month, { physical }, inLibrary)
+    .filter(e => (e.kind === 'physical' ? physical : digital))
+  return [...local, ...extra.map(e => ({ ...e, country: fallbackCountry }))]
 }
 
 function releasesIn(
-  movie: MovieRef, releaseDates: ReleaseDates, country: string, month: string, cinema: boolean, inLibrary: boolean
+  movie: MovieRef, releaseDates: ReleaseDates, country: string, month: string, options: CalendarOptions, inLibrary: boolean
 ): CalendarEntry[] {
   const releases = releaseDates.results.find(r => r.iso_3166_1 === country)?.release_dates ?? []
   const entries = new Map<string, CalendarEntry>()
   for (const r of releases) {
     const date = r.release_date.slice(0, 10)
     const note = r.note?.trim() || undefined
-    const kind = r.type === 4 ? (note ? 'platform' : 'digital') : (r.type === 2 || r.type === 3) && cinema ? 'cinema' : null
+    const kind = r.type === 4 ? (note ? 'platform' : 'digital')
+      : (r.type === 2 || r.type === 3) && options.cinema ? 'cinema'
+      : r.type === 5 && options.physical ? 'physical'
+      : null
     if (!kind || !date.startsWith(month) || entries.has(`${kind}:${date}`)) continue
     entries.set(`${kind}:${date}`, {
       date, kind, mediaType: 'movie', tmdbId: movie.id, title: movie.title, year: movie.year,
       platform: kind === 'platform' ? note : undefined,
-      detail: kind === 'cinema' ? note : undefined,
+      detail: kind === 'cinema' || kind === 'physical' ? note : undefined,
       posterUrl: movie.posterUrl, inLibrary,
     })
   }
@@ -119,8 +128,8 @@ export class ReleaseCalendarService {
   async getMonth(month: string, options: CalendarOptions = {}): Promise<CalendarEntry[]> {
     const db = getDatabase()
     const country = releaseCountry(db.getSetting('store_region'))
-    const cinema = options.cinema === true
-    const key = `${month}|${country}|${cinema}`
+    const opts = { cinema: options.cinema === true, physical: options.physical === true }
+    const key = `${month}|${country}|${opts.cinema}|${opts.physical}`
     const cached = this.cache.get(key)
     if (cached && Date.now() - cached.at < CACHE_MS) return cached.entries
 
@@ -132,7 +141,7 @@ export class ReleaseCalendarService {
     const ownedShows = new Set(library.shows.map(Number))
 
     const results = await Promise.all([
-      this.movies(country, first, last, month, cinema, ownedMovies),
+      this.movies(country, first, last, month, opts, ownedMovies),
       this.libraryEpisodes(first, month, ownedShows),
       this.newSeries(country, first, last, ownedShows)
         .then(async series => [...series, ...await this.premieres(y, m, month, new Set([...ownedShows, ...series.map(s => s.tmdbId)]))]),
@@ -150,11 +159,14 @@ export class ReleaseCalendarService {
     return [firstPage, ...rest].flatMap(p => p.results)
   }
 
-  private async movies(country: string, first: string, last: string, month: string, cinema: boolean, owned: Set<number>): Promise<CalendarEntry[]> {
+  private async movies(country: string, first: string, last: string, month: string, options: CalendarOptions, owned: Set<number>): Promise<CalendarEntry[]> {
     const tmdb = getTMDBService()
     const found = new Map<number, MovieRef>()
     const fallback = country === 'US' ? undefined : 'US'
-    const searches = [[country, '4'], ...(cinema ? [[country, '2|3']] : []), ...(fallback ? [[fallback, '4']] : [])]
+    const searches = [
+      [country, '4'], ...(options.cinema ? [[country, '2|3']] : []), ...(options.physical ? [[country, '5']] : []),
+      ...(fallback ? [[fallback, '4'], ...(options.physical ? [[fallback, '5']] : [])] : []),
+    ]
     for (const [region, types] of searches) {
       const movies = await this.pages(page => tmdb.discoverMoviesRaw({
         region, with_release_type: types, 'release_date.gte': first, 'release_date.lte': last,
@@ -172,7 +184,7 @@ export class ReleaseCalendarService {
 
     const perMovie = await Promise.all([...found.values()].map(async mv => {
       try {
-        return movieEntries(mv, await tmdb.getMovieReleaseDates(String(mv.id)), country, month, cinema, owned.has(mv.id), fallback)
+        return movieEntries(mv, await tmdb.getMovieReleaseDates(String(mv.id)), country, month, options, owned.has(mv.id), fallback)
       } catch {
         return []
       }

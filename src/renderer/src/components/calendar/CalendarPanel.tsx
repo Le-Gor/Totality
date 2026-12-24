@@ -1,7 +1,7 @@
 /**
  * CalendarPanel — a month of upcoming releases in the user's country (TMDB):
  * movies on streaming platforms and digital, new episodes of library shows, new series.
- * Cinema releases sit behind a filter that is off by default.
+ * Cinema and physical (disc) releases sit behind filters that are off by default.
  */
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { X, CalendarDays, ChevronLeft, ChevronRight, Loader2, Check } from 'lucide-react'
@@ -21,11 +21,12 @@ const KINDS: Array<{ id: Kind; label: string; filter: string; badge: 'primary' |
   { id: 'season', label: 'New season', filter: 'New seasons', badge: 'primary' },
   { id: 'series', label: 'New series', filter: 'New series', badge: 'primary' },
   { id: 'cinema', label: 'Cinema', filter: 'Cinema', badge: 'warning' },
+  { id: 'physical', label: 'Physical', filter: 'Physical', badge: 'default' },
 ]
 const KIND = Object.fromEntries(KINDS.map(k => [k.id, k])) as Record<Kind, (typeof KINDS)[number]>
 /** abroad: movies listed on their US date (no digital date in the user's country yet) */
 type Filters = Record<Kind | 'abroad', boolean>
-const DEFAULT_FILTERS: Filters = { platform: true, digital: true, episode: true, season: true, series: true, cinema: false, abroad: true }
+const DEFAULT_FILTERS: Filters = { platform: true, digital: true, episode: true, season: true, series: true, cinema: false, physical: false, abroad: true }
 const FILTERS_KEY = 'calendar_filters'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -75,7 +76,7 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
       if (!(await window.electronAPI.getSetting('tmdb_api_key'))) {
         throw new Error('Add a TMDB API key in Settings → Services to see upcoming releases.')
       }
-      return window.electronAPI.calendarGet(month, { cinema: filters.cinema })
+      return window.electronAPI.calendarGet(month, { cinema: filters.cinema, physical: filters.physical })
     })()
       .then(result => { if (!cancelled) setEntries(result) })
       .catch((err: Error) => {
@@ -85,7 +86,7 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [isOpen, month, filters.cinema, region])
+  }, [isOpen, month, filters.cinema, filters.physical, region])
 
   const days = useMemo(() => {
     const byDay = new Map<string, CalendarEntry[]>()
@@ -148,7 +149,7 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
           <button
             onClick={() => setFilters(f => ({ ...f, abroad: !f.abroad }))}
             aria-pressed={filters.abroad}
-            title={`Movies with no digital release date in ${country} yet, on their US date`}
+            title={`Movies with no release date in ${country} yet, on their US date`}
             className={`px-2.5 py-1 rounded-full text-caption transition-colors border ${
               filters.abroad ? 'bg-foreground text-background border-foreground' : 'text-muted-foreground border-border/50 hover:text-foreground'
             }`}
@@ -191,7 +192,7 @@ export function CalendarPanel({ isOpen, onClose, inline = false }: CalendarPanel
                       <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
                         <Badge variant={KIND[e.kind].badge}>{KIND[e.kind].label}</Badge>
                         {e.country && (
-                          <span title={`${e.country} date: no digital release date in ${country} yet`}><Badge>{e.country}</Badge></span>
+                          <span title={`${e.country} date: no ${e.kind === 'physical' ? 'disc' : 'digital'} release date in ${country} yet`}><Badge>{e.country}</Badge></span>
                         )}
                         <span className="text-caption text-muted-foreground truncate">
                           {[e.platform, e.detail].filter(Boolean).join(' · ')}

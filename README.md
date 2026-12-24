@@ -157,6 +157,7 @@ A month of upcoming releases in your country (TMDB), from the calendar button in
 - **New seasons** — season premieres of shows you don't have yet (Trakt)
 - **New series** — series starting on streaming platforms in your country (TMDB) or on TV (Trakt)
 - **Cinema** — theatrical releases, off by default
+- **Physical** — DVD, Blu-ray and 4K Ultra HD releases with their formats, off by default (often on US dates: TMDB has few disc dates elsewhere)
 - Add upcoming movies to the wishlist to get release alerts; the country is set in Settings → Monitoring
 
 ### AI Assistant
